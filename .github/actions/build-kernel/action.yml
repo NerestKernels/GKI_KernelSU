@@ -1,5 +1,7 @@
+
 name: 'Build Kernel'
-description: 'Builds GKI kernels with the latest Neutron Clang using direct Kbuild'
+description: 'Builds GKI kernels with GreenForce Clang using direct Kbuild'
+
 inputs:
   version:
     description: 'Kernel config version (e.g., android14-6.1)'
@@ -40,38 +42,38 @@ runs:
         echo "GREENFORCE_CLANG_BIN=$GREENFORCE_CLANG_BIN" >> "$GITHUB_ENV"
 
         "$GREENFORCE_CLANG_BIN/clang" --version | head -n 1
-
+        
     - name: Build GKI kernel with GreenForce LLVM
       shell: bash
       working-directory: ${{ github.workspace }}/kernel
       run: |
         set -euo pipefail
 
-        test -x "$NEUTRON_CLANG_BIN/clang"
-        test -x "$NEUTRON_CLANG_BIN/ld.lld"
+        test -x "$GREENFORCE_CLANG_BIN/clang"
+        test -x "$GREENFORCE_CLANG_BIN/ld.lld"
         test -f common/Makefile
         test -f common/arch/arm64/configs/gki_defconfig || {
           echo "::error title=missing GKI defconfig::common/arch/arm64/configs/gki_defconfig was not found"
           exit 1
         }
 
-        export PATH="$NEUTRON_CLANG_BIN:$PATH"
+        export PATH="$GREENFORCE_CLANG_BIN:$PATH"
         export ARCH=arm64 SUBARCH=arm64
         export LLVM=1 LLVM_IAS=1
         export CROSS_COMPILE=aarch64-linux-gnu-
         export CROSS_COMPILE_COMPAT=aarch64-linux-gnu-
-        export CC="ccache $NEUTRON_CLANG_BIN/clang"
-        export HOSTCC="ccache $NEUTRON_CLANG_BIN/clang"
-        export LD="$NEUTRON_CLANG_BIN/ld.lld"
-        export HOSTLD="$NEUTRON_CLANG_BIN/ld.lld"
-        export AR="$NEUTRON_CLANG_BIN/llvm-ar"
-        export NM="$NEUTRON_CLANG_BIN/llvm-nm"
-        export OBJCOPY="$NEUTRON_CLANG_BIN/llvm-objcopy"
-        export OBJDUMP="$NEUTRON_CLANG_BIN/llvm-objdump"
-        export STRIP="$NEUTRON_CLANG_BIN/llvm-strip"
+        export CC="ccache $GREENFORCE_CLANG_BIN/clang"
+        export HOSTCC="ccache $GREENFORCE_CLANG_BIN/clang"
+        export LD="$GREENFORCE_CLANG_BIN/ld.lld"
+        export HOSTLD="$GREENFORCE_CLANG_BIN/ld.lld"
+        export AR="$GREENFORCE_CLANG_BIN/llvm-ar"
+        export NM="$GREENFORCE_CLANG_BIN/llvm-nm"
+        export OBJCOPY="$GREENFORCE_CLANG_BIN/llvm-objcopy"
+        export OBJDUMP="$GREENFORCE_CLANG_BIN/llvm-objdump"
+        export STRIP="$GREENFORCE_CLANG_BIN/llvm-strip"
 
-        echo "Compiler: $($NEUTRON_CLANG_BIN/clang --version | head -n 1)"
-        echo "Linker: $($NEUTRON_CLANG_BIN/ld.lld --version)"
+        echo "Compiler: $("$GREENFORCE_CLANG_BIN/clang" --version | head -n 1)"
+        echo "Linker: $("$GREENFORCE_CLANG_BIN/ld.lld" --version)"
 
         MAKE_JOBS="$(nproc --all)"
         OUT_DIR="/home/runner/out"
@@ -87,12 +89,12 @@ runs:
           O="$OUT"
         )
 
-        # GKI manifests place the actual kernel Makefile under common/; invoking
-        # make from the manifest checkout root has no kernel targets.
+        # GKI manifests place the actual kernel Makefile under common/.
         make -C common -j"$MAKE_JOBS" "${MAKE_FLAGS[@]}" gki_defconfig
 
         CONFIG="$OUT/.config"
         test -s "$CONFIG"
+
         FRAGMENT="common/wild_defconfig.fragment"
         if [ -s "$FRAGMENT" ]; then
           common/scripts/kconfig/merge_config.sh -m -O "$OUT" "$CONFIG" "$FRAGMENT"
@@ -101,11 +103,7 @@ runs:
           exit 1
         fi
 
-        # Retain the NTSYNC override previously supplied by the legacy build
-        # fragment, and apply the requested ARM64 page size before resolution.
-        if grep -q '^config NTSYNC\|^menuconfig NTSYNC' common/drivers/misc/Kconfig common/drivers/misc/*/Kconfig 2>/dev/null; then
-          common/scripts/config --file "$CONFIG" --enable NTSYNC
-        fi
+        # Apply the requested ARM64 page size before Kconfig resolution.
         case "${{ inputs.page_size }}" in
           4k)
             common/scripts/config --file "$CONFIG" --enable ARM64_4K_PAGES --disable ARM64_16K_PAGES
@@ -121,7 +119,11 @@ runs:
 
         make -C common -j"$MAKE_JOBS" "${MAKE_FLAGS[@]}" olddefconfig
 
-        echo "Building Image and modules with Neutron Clang (jobs=$MAKE_JOBS)"
+        # Catch fragment settings rejected by Kconfig before compiling.
+        python3 "${{ github.workspace }}/.github/scripts/verify_fragment.py" \
+          "$FRAGMENT" --config "$CONFIG"
+
+        echo "Building Image and modules with GreenForce Clang (jobs=$MAKE_JOBS)"
         set -o pipefail
         make -C common -j"$MAKE_JOBS" "${MAKE_FLAGS[@]}" Image modules 2>&1 | tee build.log
 
@@ -131,6 +133,7 @@ runs:
           echo "::error title=missing kernel image::Kernel Image was not produced"
           exit 1
         fi
+
         mkdir -p "${{ github.workspace }}/AnyKernel3"
         cp "$OUT/arch/arm64/boot/Image" "${{ github.workspace }}/AnyKernel3/Image"
 
