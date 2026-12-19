@@ -18,30 +18,30 @@ inputs:
 runs:
   using: composite
   steps:
-    - name: Install latest Neutron Clang
+    - name: Install GreenForce Clang
       shell: bash
       env:
-        NEUTRON_DIR: ${{ github.workspace }}/toolchains/neutron-clang
+        GREENFORCE_DIR: ${{ github.workspace }}/toolchains
       run: |
         set -euo pipefail
-        mkdir -p "$NEUTRON_DIR"
-        cd "$NEUTRON_DIR"
+        mkdir -p "$GREENFORCE_DIR"
+        cd "$GREENFORCE_DIR"
 
         curl --fail --location --retry 5 --retry-delay 3 --retry-all-errors \
-          https://raw.githubusercontent.com/Neutron-Toolchains/antman/main/antman \
-          --output antman
-        chmod +x antman
-        ./antman --sync=latest --noconfirm --noprogress
+          https://raw.githubusercontent.com/greenforce-project/greenforce_clang/main/get_clang.sh \
+          --output get_clang.sh
+        chmod +x get_clang.sh
+        ./get_clang.sh
 
-        test -x "$NEUTRON_DIR/bin/clang"
-        test -x "$NEUTRON_DIR/bin/ld.lld"
-        echo "$NEUTRON_DIR/bin" >> "$GITHUB_PATH"
-        echo "NEUTRON_CLANG_BIN=$NEUTRON_DIR/bin" >> "$GITHUB_ENV"
+        GREENFORCE_CLANG_BIN="$GREENFORCE_DIR/greenforce-clang/bin"
+        test -x "$GREENFORCE_CLANG_BIN/clang"
+        test -x "$GREENFORCE_CLANG_BIN/ld.lld"
+        echo "$GREENFORCE_CLANG_BIN" >> "$GITHUB_PATH"
+        echo "GREENFORCE_CLANG_BIN=$GREENFORCE_CLANG_BIN" >> "$GITHUB_ENV"
 
-        "$NEUTRON_DIR/bin/clang" --version | head -n 1
-        grep -A1 '^\[tag\]' "$NEUTRON_DIR/build.info" || true
+        "$GREENFORCE_CLANG_BIN/clang" --version | head -n 1
 
-    - name: Build GKI kernel with Neutron LLVM
+    - name: Build GKI kernel with GreenForce LLVM
       shell: bash
       working-directory: ${{ github.workspace }}/kernel
       run: |
