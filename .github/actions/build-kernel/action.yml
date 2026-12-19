@@ -126,7 +126,6 @@ runs:
         # Configure kernel performance optimization.
         common/scripts/config --file "$CONFIG" \
           --enable CC_OPTIMIZE_FOR_PERFORMANCE \
-          --disable CC_OPTIMIZE_FOR_PERFORMANCE_O3
 
         # Enable Clang ThinLTO.
         common/scripts/config --file "$CONFIG" \
@@ -140,8 +139,7 @@ runs:
 
         # Verify optimization configuration.
         grep -qx 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$CONFIG"
-        grep -qx '# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3 is not set' "$CONFIG"
-
+        
         # Verify ThinLTO configuration.
         grep -qx 'CONFIG_LTO_CLANG_THIN=y' "$CONFIG"
         grep -qx '# CONFIG_LTO_CLANG_FULL is not set' "$CONFIG"
@@ -197,7 +195,6 @@ runs:
 
         # Verify performance optimization.
         grep -qx 'CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y' "$CONFIG_FILE"
-        grep -qx '# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3 is not set' "$CONFIG_FILE"
 
         # Verify ARM64 page size.
         if [ "${{ inputs.page_size }}" = "16k" ]; then
