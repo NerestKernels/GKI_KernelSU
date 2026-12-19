@@ -42,51 +42,6 @@ runs:
         echo "GREENFORCE_CLANG_BIN=$GREENFORCE_CLANG_BIN" >> "$GITHUB_ENV"
 
         "$GREENFORCE_CLANG_BIN/clang" --version | head -n 1
-        
-
-name: 'Build Kernel'
-description: 'Builds GKI kernels with GreenForce Clang using direct Kbuild'
-
-inputs:
-  version:
-    description: 'Kernel config version (e.g., android14-6.1)'
-    required: true
-  page_size:
-    description: 'ARM64 page size: 4k or 16k'
-    required: false
-    type: string
-    default: '4k'
-  allow_version_mismatch:
-    description: 'Whether to force-load version-mismatched modules'
-    required: false
-    type: boolean
-    default: false
-
-runs:
-  using: composite
-  steps:
-    - name: Install GreenForce Clang
-      shell: bash
-      env:
-        GREENFORCE_DIR: ${{ github.workspace }}/toolchains
-      run: |
-        set -euo pipefail
-        mkdir -p "$GREENFORCE_DIR"
-        cd "$GREENFORCE_DIR"
-
-        curl --fail --location --retry 5 --retry-delay 3 --retry-all-errors \
-          https://raw.githubusercontent.com/greenforce-project/greenforce_clang/main/get_clang.sh \
-          --output get_clang.sh
-        chmod +x get_clang.sh
-        ./get_clang.sh
-
-        GREENFORCE_CLANG_BIN="$GREENFORCE_DIR/greenforce-clang/bin"
-        test -x "$GREENFORCE_CLANG_BIN/clang"
-        test -x "$GREENFORCE_CLANG_BIN/ld.lld"
-        echo "$GREENFORCE_CLANG_BIN" >> "$GITHUB_PATH"
-        echo "GREENFORCE_CLANG_BIN=$GREENFORCE_CLANG_BIN" >> "$GITHUB_ENV"
-
-        "$GREENFORCE_CLANG_BIN/clang" --version | head -n 1
 
     - name: Build GKI kernel with GreenForce LLVM
       shell: bash
