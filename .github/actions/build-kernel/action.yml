@@ -86,7 +86,9 @@ runs:
           AR="$AR" NM="$NM"
           OBJCOPY="$OBJCOPY" OBJDUMP="$OBJDUMP" STRIP="$STRIP"
           CC="$CC" HOSTCC="$HOSTCC"
-          O="$OUT"
+
+          KCFLAGS="-Wno-default-const-init-field-unsafe -Wno-default-const-init-var-unsafe"
+          O="$OUT"       
         )
 
         # GKI manifests place the actual kernel Makefile under common/.
