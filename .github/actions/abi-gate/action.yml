@@ -165,41 +165,6 @@ runs:
       shell: bash
       run: |
         set +e
-        
-        echo "=== KMI-related files ==="
-        find -L . "${OUT_DIR:-/home/runner/out}" -type f \
-          \( -iname '*kmi*' -o -iname '*symbol*list*' -o -iname '*violation*' \) \
-          2>/dev/null | sort
-
-        echo "=== Original KMI check ==="
-
-        echo "=== Generated KMI config ==="
-        KMI_CONFIG="${OUT_DIR:-/home/runner/out}/common/include/config/abi_gki_kmi_symbols"
-
-        if [ -f "$KMI_CONFIG" ]; then
-          echo "Found: $KMI_CONFIG"
-
-          echo "=== KMI config size ==="
-          wc -c "$KMI_CONFIG"
-          wc -l "$KMI_CONFIG"
-
-          echo "=== First 30 KMI entries ==="
-          sed -n '1,30p' "$KMI_CONFIG"
-
-          cat "$KMI_CONFIG"
-        else
-          echo "::warning::abi_gki_kmi_symbols not found"
-        fi
-
-        echo "=== KMI config options ==="
-        grep -E 'CONFIG_(TRIM_UNUSED_KSYMS|UNUSED_KSYMS_WHITELIST|GKI_HIDDEN_DRM_CONFIGS)' \
-          "${OUT_DIR:-/home/runner/out}/common/.config" || true
-
-        echo "=== ABI-related source files ==="
-        find kernel/common/android kernel/common -maxdepth 4 -type f \
-          \( -iname '*abi*gki*' -o -iname '*kmi*symbol*' \) \
-          2>/dev/null | sort
-        
         V=$(find -L . "${OUT_DIR:-/home/runner/out}" -maxdepth 8 \
               -name 'kernel_aarch64_kmi_symbol_list_violations_checked' -type f 2>/dev/null | head -n1)
         if [ -z "${V:-}" ]; then
