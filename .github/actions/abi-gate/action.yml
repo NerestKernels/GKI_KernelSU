@@ -165,6 +165,14 @@ runs:
       shell: bash
       run: |
         set +e
+        
+        echo "=== KMI-related files ==="
+        find -L . "${OUT_DIR:-/home/runner/out}" -type f \
+          \( -iname '*kmi*' -o -iname '*symbol*list*' -o -iname '*violation*' \) \
+          2>/dev/null | sort
+
+        echo "=== Original KMI check ==="
+        
         V=$(find -L . "${OUT_DIR:-/home/runner/out}" -maxdepth 8 \
               -name 'kernel_aarch64_kmi_symbol_list_violations_checked' -type f 2>/dev/null | head -n1)
         if [ -z "${V:-}" ]; then
