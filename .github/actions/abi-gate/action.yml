@@ -178,6 +178,14 @@ runs:
 
         if [ -f "$KMI_CONFIG" ]; then
           echo "Found: $KMI_CONFIG"
+
+          echo "=== KMI config size ==="
+          wc -c "$KMI_CONFIG"
+          wc -l "$KMI_CONFIG"
+
+          echo "=== First 30 KMI entries ==="
+          sed -n '1,30p' "$KMI_CONFIG"
+
           cat "$KMI_CONFIG"
         else
           echo "::warning::abi_gki_kmi_symbols not found"
