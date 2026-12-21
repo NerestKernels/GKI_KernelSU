@@ -1,5 +1,5 @@
 name: 'Apply Kernel Branding & Timestamp'
-description: 'Apply kernel branding to kernel version string'
+description: 'Set build identity without modifying the kernel local version/KMI'
 inputs:
   variant:
     description: 'Variant of kernel to apply branding to'
