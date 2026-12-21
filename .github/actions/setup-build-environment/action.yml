@@ -20,12 +20,33 @@ inputs:
 runs:
   using: composite
   steps:
+    - name: Install Minimal Dependencies
+      shell: bash
+      run: |
+        set -euo pipefail
+        echo "::group::Install dependencies"
+        sudo apt-get -o Acquire::Retries=3 update -qq
+        sudo DEBIAN_FRONTEND=noninteractive apt-get -o Acquire::Retries=3 install -y --no-install-recommends \
+          git curl ca-certificates build-essential clang lld flex bison \
+          libelf-dev libssl-dev libncurses-dev zlib1g-dev lz4 zstd \
+          libxml2-utils rsync unzip dwarves file python3 ccache jq bc dos2unix \
+          kmod libdw-dev elfutils pigz wget
+        sudo apt-get clean
+        echo "✅ Dependencies installed"
+        echo "::endgroup::"
+
     - shell: bash
       run: |
         set -euo pipefail
 
         git config --global user.name "github-actions[bot]"
         git config --global user.email "github-actions[bot]@users.noreply.github.com"
+        git config --global feature.manyFiles true
+        git config --global protocol.version 2
+        git config --global fetch.parallel 8
+        git config --global http.maxRequests 8
+        git config --global http.version HTTP/2
+        git config --global pack.threads 0
 
         mkdir -p "${{ github.workspace }}/kernel"
         mkdir -p "${{ github.workspace }}/git-repo"
